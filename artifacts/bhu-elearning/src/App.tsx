@@ -5,6 +5,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider, useAuth } from "@/hooks/useAuth";
 import NotFound from "@/pages/not-found";
 import LoginPage from "@/pages/login";
+import LandingPage from "@/pages/landing";
 
 import AdminDashboard from "@/pages/admin/index";
 import AdminUsers from "@/pages/admin/users";
@@ -50,13 +51,13 @@ function AppRoutes() {
     <Switch>
       <Route path="/login" component={LoginPage} />
 
-      {/* Root redirect */}
+      {/* Root — landing page for guests, dashboard redirect for logged-in users */}
       <Route path="/">
         {user ? (
           user.role === "admin" ? <Redirect to="/admin" /> :
           user.role === "lecturer" ? <Redirect to="/lecturer" /> :
           <Redirect to="/student" />
-        ) : <Redirect to="/login" />}
+        ) : <LandingPage />}
       </Route>
 
       {/* Admin routes */}
