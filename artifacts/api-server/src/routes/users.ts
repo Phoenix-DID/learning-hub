@@ -21,7 +21,7 @@ router.get("/users", requireAuth, requireRole("admin"), async (req, res): Promis
   const { role } = req.query;
   let query = db.select().from(usersTable);
   const users = role
-    ? await db.select().from(usersTable).where(eq(usersTable.role, role as string))
+    ? await db.select().from(usersTable).where(eq(usersTable.role, role as any))
     : await db.select().from(usersTable);
   res.json(users.map(formatUser));
 });
@@ -37,9 +37,50 @@ router.post("/users", requireAuth, requireRole("admin"), async (req, res): Promi
   res.status(201).json(formatUser(user));
 });
 
+router.post("/users/bulk", requireAuth, requireRole("admin"), async (req, res): Promise<void> => {
+  const { users } = req.body as {
+    users?: Array<{ name?: string; email?: string; role?: string; password?: string }>;
+  };
+  if (!Array.isArray(users) || users.length === 0) {
+    res.status(400).json({ error: "users array is required" });
+    return;
+  }
+
+  let created = 0;
+  let skipped = 0;
+  const errors: string[] = [];
+
+  for (const row of users) {
+    const email = row.email?.trim().toLowerCase();
+    const name = row.name?.trim();
+    const role = (row.role?.trim().toLowerCase() || "student") as "admin" | "lecturer" | "student";
+    if (!email || !name || !["admin", "lecturer", "student"].includes(role)) {
+      errors.push(`Invalid row for email "${row.email ?? ""}"`);
+      continue;
+    }
+
+    const [existing] = await db.select({ id: usersTable.id }).from(usersTable).where(eq(usersTable.email, email));
+    if (existing) {
+      skipped += 1;
+      continue;
+    }
+
+    const defaultPassword = role === "admin" ? "admin123" : role === "lecturer" ? "lecturer123" : "student123";
+    const passwordHash = await bcrypt.hash(row.password?.trim() || defaultPassword, 10);
+    await db.insert(usersTable).values({ email, name, role, passwordHash });
+    created += 1;
+  }
+
+  res.status(201).json({ created, skipped, errors });
+});
+
 router.get("/users/:id", requireAuth, async (req, res): Promise<void> => {
   const raw = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
   const id = parseInt(raw, 10);
+  if (req.auth!.role !== "admin" && req.auth!.userId !== id) {
+    res.status(403).json({ error: "Forbidden" });
+    return;
+  }
   const [user] = await db.select().from(usersTable).where(eq(usersTable.id, id));
   if (!user) { res.status(404).json({ error: "User not found" }); return; }
   res.json(formatUser(user));

@@ -1,4 +1,4 @@
-import { pgTable, text, serial, timestamp, integer } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, timestamp, integer, numeric } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 import { usersTable } from "./users";
@@ -11,6 +11,7 @@ export const submissionsTable = pgTable("submissions", {
   fileUrl: text("file_url").notNull(),
   submittedAt: timestamp("submitted_at", { withTimezone: true }).notNull().defaultNow(),
   grade: text("grade"),
+  score: numeric("score", { precision: 7, scale: 2 }),
   feedback: text("feedback"),
   gradedAt: timestamp("graded_at", { withTimezone: true }),
 });

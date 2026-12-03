@@ -6,3 +6,8 @@ export * from "./assignments";
 export * from "./submissions";
 export * from "./results";
 export * from "./announcements";
+export * from "./forum";
+export * from "./assessments";
+export * from "./attendance";
+export * from "./fees";
+export * from "./timetable";

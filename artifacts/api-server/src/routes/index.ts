@@ -10,6 +10,12 @@ import submissionsRouter from "./submissions";
 import resultsRouter from "./results";
 import announcementsRouter from "./announcements";
 import statsRouter from "./stats";
+import forumRouter from "./forum";
+import assessmentsRouter from "./assessments";
+import attendanceRouter from "./attendance";
+import feesRouter from "./fees";
+import progressRouter from "./progress";
+import timetableRouter from "./timetable";
 
 const router: IRouter = Router();
 
@@ -24,5 +30,11 @@ router.use(submissionsRouter);
 router.use(resultsRouter);
 router.use(announcementsRouter);
 router.use(statsRouter);
+router.use(forumRouter);
+router.use(assessmentsRouter);
+router.use(attendanceRouter);
+router.use(feesRouter);
+router.use(progressRouter);
+router.use(timetableRouter);
 
 export default router;

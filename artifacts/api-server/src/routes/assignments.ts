@@ -32,12 +32,12 @@ router.get("/assignments", requireAuth, async (req, res): Promise<void> => {
 });
 
 router.post("/assignments", requireAuth, requireRole("lecturer", "admin"), async (req, res): Promise<void> => {
-  const { courseId, title, description, dueDate } = req.body;
+  const { courseId, title, description, dueDate, maxScore } = req.body;
   if (!courseId || !title || !description || !dueDate) {
     res.status(400).json({ error: "courseId, title, description, and dueDate are required" });
     return;
   }
-  const [assignment] = await db.insert(assignmentsTable).values({ courseId, title, description, dueDate: new Date(dueDate) }).returning();
+  const [assignment] = await db.insert(assignmentsTable).values({ courseId, title, description, dueDate: new Date(dueDate), maxScore: String(maxScore ?? 100) }).returning();
   const [course] = await db.select({ title: coursesTable.title }).from(coursesTable).where(eq(coursesTable.id, assignment.courseId));
   res.status(201).json({ ...assignment, courseName: course?.title ?? null, dueDate: assignment.dueDate.toISOString(), createdAt: assignment.createdAt.toISOString() });
 });

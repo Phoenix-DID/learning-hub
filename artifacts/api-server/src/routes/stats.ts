@@ -1,8 +1,7 @@
 import { Router, type IRouter } from "express";
 import { db, usersTable, coursesTable, enrollmentsTable, submissionsTable, announcementsTable, materialsTable, assignmentsTable, resultsTable } from "@workspace/db";
-import { eq, and, isNull, count, avg } from "drizzle-orm";
+import { eq, and, isNull, count, inArray, sql } from "drizzle-orm";
 import { requireAuth, requireRole } from "../middlewares/auth";
-import { sql } from "drizzle-orm";
 
 const router: IRouter = Router();
 
@@ -34,7 +33,6 @@ router.get("/stats/lecturer", requireAuth, requireRole("lecturer"), async (req, 
   let totalMaterials = 0;
 
   if (courseIds.length > 0) {
-    const { inArray } = await import("drizzle-orm");
     const [students] = await db.select({ count: sql<number>`count(distinct ${enrollmentsTable.studentId})` }).from(enrollmentsTable).where(inArray(enrollmentsTable.courseId, courseIds));
     totalStudents = Number(students?.count ?? 0);
 
@@ -49,12 +47,7 @@ router.get("/stats/lecturer", requireAuth, requireRole("lecturer"), async (req, 
     totalMaterials = Number(mats?.count ?? 0);
   }
 
-  res.json({
-    myCourses: myCourses.count,
-    totalStudents,
-    pendingSubmissions,
-    totalMaterials,
-  });
+  res.json({ myCourses: myCourses.count, totalStudents, pendingSubmissions, totalMaterials });
 });
 
 router.get("/stats/student", requireAuth, requireRole("student"), async (req, res): Promise<void> => {
@@ -69,7 +62,6 @@ router.get("/stats/student", requireAuth, requireRole("student"), async (req, re
   let averageScore = 0;
 
   if (courseIds.length > 0) {
-    const { inArray } = await import("drizzle-orm");
     const allAssignments = await db.select({ id: assignmentsTable.id }).from(assignmentsTable).where(inArray(assignmentsTable.courseId, courseIds));
     const assignmentIds = allAssignments.map(a => a.id);
 
@@ -86,12 +78,7 @@ router.get("/stats/student", requireAuth, requireRole("student"), async (req, re
     }
   }
 
-  res.json({
-    enrolledCourses: enrolled.count,
-    pendingAssignments,
-    completedAssignments,
-    averageScore: Math.round(averageScore * 10) / 10,
-  });
+  res.json({ enrolledCourses: enrolled.count, pendingAssignments, completedAssignments, averageScore: Math.round(averageScore * 10) / 10 });
 });
 
 export default router;

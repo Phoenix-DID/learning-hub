@@ -7,7 +7,7 @@ const router: IRouter = Router();
 
 async function formatCourse(course: typeof coursesTable.$inferSelect) {
   const [lecturer] = await db.select({ name: usersTable.name }).from(usersTable).where(eq(usersTable.id, course.lecturerId));
-  const [countRow] = await db.select({ count: sql<number>`count(*)` }).from(enrollmentsTable).where(eq(enrollmentsTable.courseId, course.id));
+  const enrollCount = (await db.select().from(enrollmentsTable).where(eq(enrollmentsTable.courseId, course.id))).length;
   return {
     id: course.id,
     title: course.title,
@@ -15,7 +15,7 @@ async function formatCourse(course: typeof coursesTable.$inferSelect) {
     description: course.description,
     lecturerId: course.lecturerId,
     lecturerName: lecturer?.name ?? null,
-    enrollmentCount: Number(countRow?.count ?? 0),
+    enrollmentCount: enrollCount,
     createdAt: course.createdAt.toISOString(),
   };
 }
@@ -35,6 +35,50 @@ router.post("/courses", requireAuth, requireRole("lecturer", "admin"), async (re
   const lecturerId = req.auth!.role === "admin" ? (req.body.lecturerId ?? req.auth!.userId) : req.auth!.userId;
   const [course] = await db.insert(coursesTable).values({ title, code, description, lecturerId }).returning();
   res.status(201).json(await formatCourse(course));
+});
+
+router.post("/courses/bulk", requireAuth, requireRole("admin"), async (req, res): Promise<void> => {
+  const { courses } = req.body as {
+    courses?: Array<{ code?: string; title?: string; description?: string; lecturerEmail?: string }>;
+  };
+  if (!Array.isArray(courses) || courses.length === 0) {
+    res.status(400).json({ error: "courses array is required" });
+    return;
+  }
+
+  let created = 0;
+  let skipped = 0;
+  const errors: string[] = [];
+
+  for (const row of courses) {
+    const code = row.code?.trim().toUpperCase();
+    const title = row.title?.trim();
+    const description = row.description?.trim() || `${title ?? code} course`;
+    if (!code || !title) {
+      errors.push(`Missing code or title in row "${row.code ?? ""}"`);
+      continue;
+    }
+
+    const [existing] = await db.select({ id: coursesTable.id }).from(coursesTable).where(eq(coursesTable.code, code));
+    if (existing) {
+      skipped += 1;
+      continue;
+    }
+
+    let lecturerId = req.auth!.userId;
+    if (row.lecturerEmail?.trim()) {
+      const [lecturer] = await db
+        .select({ id: usersTable.id })
+        .from(usersTable)
+        .where(eq(usersTable.email, row.lecturerEmail.trim().toLowerCase()));
+      if (lecturer) lecturerId = lecturer.id;
+    }
+
+    await db.insert(coursesTable).values({ code, title, description, lecturerId });
+    created += 1;
+  }
+
+  res.status(201).json({ created, skipped, errors });
 });
 
 router.get("/courses/:id", requireAuth, async (req, res): Promise<void> => {

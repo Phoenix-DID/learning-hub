@@ -1,6 +1,15 @@
 import { useState } from "react";
 import AppLayout from "@/components/layout/AppLayout";
-import { useListAnnouncements, useCreateAnnouncement, useDeleteAnnouncement, useGetMyCourses, getListAnnouncementsQueryKey } from "@workspace/api-client-react";
+import { PageHeader } from "@/components/shared/PageHeader";
+import { EmptyState } from "@/components/shared/EmptyState";
+import { useAuth } from "@/hooks/useAuth";
+import {
+  useListAnnouncements,
+  useCreateAnnouncement,
+  useDeleteAnnouncement,
+  useGetMyCourses,
+  getListAnnouncementsQueryKey,
+} from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { useForm } from "react-hook-form";
@@ -24,26 +33,36 @@ type AForm = z.infer<typeof schema>;
 export default function LecturerAnnouncements() {
   const qc = useQueryClient();
   const { toast } = useToast();
+  const { user } = useAuth();
   const { data: announcements, isLoading } = useListAnnouncements({});
   const { data: courses } = useGetMyCourses();
   const createAnnouncement = useCreateAnnouncement();
   const deleteAnnouncement = useDeleteAnnouncement();
   const [open, setOpen] = useState(false);
-  const { user } = { user: JSON.parse(localStorage.getItem("bhu_user") ?? "{}") };
 
   const form = useForm<AForm>({
     resolver: zodResolver(schema),
     defaultValues: { title: "", content: "", courseId: "none" },
   });
 
-  function invalidate() { qc.invalidateQueries({ queryKey: getListAnnouncementsQueryKey() }); }
+  function invalidate() {
+    qc.invalidateQueries({ queryKey: getListAnnouncementsQueryKey() });
+  }
 
   function onCreate(data: AForm) {
     const courseId = data.courseId && data.courseId !== "none" ? parseInt(data.courseId) : null;
-    createAnnouncement.mutate({ data: { title: data.title, content: data.content, courseId } }, {
-      onSuccess: () => { toast({ title: "Announcement posted" }); setOpen(false); form.reset(); invalidate(); },
-      onError: () => toast({ title: "Error", variant: "destructive" }),
-    });
+    createAnnouncement.mutate(
+      { data: { title: data.title, content: data.content, courseId } },
+      {
+        onSuccess: () => {
+          toast({ title: "Announcement posted" });
+          setOpen(false);
+          form.reset();
+          invalidate();
+        },
+        onError: () => toast({ title: "Error", variant: "destructive" }),
+      }
+    );
   }
 
   function onDelete(id: number) {
@@ -51,41 +70,66 @@ export default function LecturerAnnouncements() {
     deleteAnnouncement.mutate({ id }, { onSuccess: () => { toast({ title: "Deleted" }); invalidate(); } });
   }
 
-  const myAnnouncements = (announcements ?? []).filter(a => a.createdBy === user?.id);
+  const myAnnouncements = (announcements ?? []).filter((a) => a.createdBy === user?.id);
 
   return (
     <AppLayout>
       <div className="space-y-6">
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-2xl font-bold">Announcements</h1>
-            <p className="text-sm text-muted-foreground mt-1">Post announcements to your courses</p>
-          </div>
-          <Button onClick={() => setOpen(true)} data-testid="button-new-announcement">
-            <Plus className="h-4 w-4 mr-2" /> New Announcement
-          </Button>
-        </div>
+        <PageHeader
+          title="Announcements"
+          description="Post course updates and class notices for your students"
+          badge={`${myAnnouncements.length} Posted`}
+          actions={
+            <Button onClick={() => setOpen(true)} className="rounded-xl" data-testid="button-new-announcement">
+              <Plus className="h-4 w-4 mr-2" /> New Announcement
+            </Button>
+          }
+        />
 
         <div className="space-y-3">
           {isLoading ? (
-            <div className="rounded-xl border bg-white p-8 text-center text-muted-foreground">Loading...</div>
+            <div className="rounded-2xl border bg-card p-8 text-center text-sm text-muted-foreground">Loading...</div>
           ) : myAnnouncements.length === 0 ? (
-            <div className="rounded-xl border bg-white p-12 text-center">
-              <Bell className="h-10 w-10 text-muted-foreground mx-auto mb-3" />
-              <p className="text-muted-foreground">No announcements posted yet.</p>
-            </div>
+            <EmptyState
+              icon={Bell}
+              title="No announcements posted yet"
+              description="Create an announcement to notify students about lectures, tests, or resources."
+              action={
+                <Button onClick={() => setOpen(true)} className="rounded-xl">
+                  <Plus className="h-4 w-4 mr-2" /> Post Announcement
+                </Button>
+              }
+            />
           ) : (
-            myAnnouncements.map(a => (
-              <div key={a.id} className="rounded-xl border bg-white p-5 shadow-sm flex items-start justify-between gap-4" data-testid={`card-announcement-${a.id}`}>
-                <div className="flex items-start gap-3 flex-1">
-                  <Bell className="h-5 w-5 text-primary shrink-0 mt-0.5" />
-                  <div>
-                    <h3 className="font-semibold">{a.title}</h3>
-                    <p className="text-sm text-muted-foreground mt-1">{a.content}</p>
-                    <p className="text-xs text-muted-foreground mt-2">{a.courseName ?? "General"} · {new Date(a.createdAt).toLocaleDateString()}</p>
+            myAnnouncements.map((a) => (
+              <div
+                key={a.id}
+                className="rounded-2xl border border-border bg-card p-5 shadow-xs flex items-start justify-between gap-4 hover:border-primary/25 transition-colors"
+                data-testid={`card-announcement-${a.id}`}
+              >
+                <div className="flex items-start gap-3.5 flex-1 min-w-0">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                    <Bell className="h-5 w-5" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <h3 className="font-display text-base font-bold text-foreground">{a.title}</h3>
+                      <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-primary">
+                        {a.courseName ?? "General"}
+                      </span>
+                    </div>
+                    <p className="text-sm text-muted-foreground mt-1.5 leading-relaxed">{a.content}</p>
+                    <p className="text-xs text-muted-foreground mt-2.5">
+                      {new Date(a.createdAt).toLocaleDateString()}
+                    </p>
                   </div>
                 </div>
-                <button onClick={() => onDelete(a.id)} className="text-red-400 hover:text-red-600" data-testid={`button-delete-${a.id}`}>
+                <button
+                  onClick={() => onDelete(a.id)}
+                  className="rounded-lg p-1.5 text-muted-foreground hover:bg-destructive/10 hover:text-destructive shrink-0 transition-colors cursor-pointer"
+                  data-testid={`button-delete-${a.id}`}
+                  aria-label="Delete announcement"
+                >
                   <Trash2 className="h-4 w-4" />
                 </button>
               </div>
@@ -95,29 +139,74 @@ export default function LecturerAnnouncements() {
       </div>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent>
-          <DialogHeader><DialogTitle>Post Announcement</DialogTitle></DialogHeader>
+        <DialogContent className="rounded-2xl">
+          <DialogHeader>
+            <DialogTitle className="font-display">Post Announcement</DialogTitle>
+          </DialogHeader>
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onCreate)} className="space-y-4">
-              <FormField control={form.control} name="title" render={({ field }) => (
-                <FormItem><FormLabel>Title</FormLabel><FormControl><Input placeholder="Announcement title" data-testid="input-title" {...field} /></FormControl><FormMessage /></FormItem>
-              )} />
-              <FormField control={form.control} name="content" render={({ field }) => (
-                <FormItem><FormLabel>Content</FormLabel><FormControl><Textarea placeholder="Announcement content..." rows={3} data-testid="input-content" {...field} /></FormControl><FormMessage /></FormItem>
-              )} />
-              <FormField control={form.control} name="courseId" render={({ field }) => (
-                <FormItem><FormLabel>Target Course</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
-                    <FormControl><SelectTrigger data-testid="select-course"><SelectValue placeholder="Select course" /></SelectTrigger></FormControl>
-                    <SelectContent>
-                      <SelectItem value="none">All students</SelectItem>
-                      {(courses ?? []).map(c => <SelectItem key={c.id} value={String(c.id)}>{c.title}</SelectItem>)}
-                    </SelectContent>
-                  </Select><FormMessage /></FormItem>
-              )} />
+              <FormField
+                control={form.control}
+                name="title"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Title</FormLabel>
+                    <FormControl>
+                      <Input placeholder="Announcement title" className="rounded-xl" data-testid="input-title" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="content"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Content</FormLabel>
+                    <FormControl>
+                      <Textarea
+                        placeholder="Announcement content..."
+                        rows={3}
+                        className="rounded-xl"
+                        data-testid="input-content"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="courseId"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Target Course</FormLabel>
+                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <FormControl>
+                        <SelectTrigger className="rounded-xl" data-testid="select-course">
+                          <SelectValue placeholder="Select course" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="none">All students</SelectItem>
+                        {(courses ?? []).map((c) => (
+                          <SelectItem key={c.id} value={String(c.id)}>
+                            {c.title}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
               <DialogFooter>
-                <Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
-                <Button type="submit" disabled={createAnnouncement.isPending} data-testid="button-submit">
+                <Button type="button" variant="outline" onClick={() => setOpen(false)} className="rounded-xl">
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={createAnnouncement.isPending} className="rounded-xl" data-testid="button-submit">
                   {createAnnouncement.isPending ? "Posting..." : "Post"}
                 </Button>
               </DialogFooter>

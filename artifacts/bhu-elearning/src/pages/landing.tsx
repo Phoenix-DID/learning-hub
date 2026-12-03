@@ -1,368 +1,578 @@
+import { useState } from "react";
 import { useLocation } from "wouter";
+import {
+  GraduationCap,
+  BookOpen,
+  FileUp,
+  Award,
+  Bell,
+  ArrowRight,
+  CheckCircle2,
+  ShieldCheck,
+  Users,
+  Sparkles,
+  Sun,
+  Moon,
+  Clock,
+  FolderKanban,
+  BarChart3,
+} from "lucide-react";
+import { useTheme } from "@/hooks/useTheme";
+
+type PreviewRole = "student" | "lecturer" | "admin";
+
+const previewData: Record<
+  PreviewRole,
+  {
+    greeting: string;
+    subtitle: string;
+    initials: string;
+    stats: { label: string; value: string; tone: string }[];
+    items: { code: string; title: string; meta: string; progress: number }[];
+    notice: string;
+  }
+> = {
+  student: {
+    greeting: "Welcome back, John",
+    subtitle: "B.Sc. Computer Science · 300 Level",
+    initials: "JD",
+    stats: [
+      { label: "Enrolled Courses", value: "6", tone: "text-emerald-600 dark:text-emerald-400" },
+      { label: "Pending Tasks", value: "2", tone: "text-amber-600 dark:text-amber-400" },
+      { label: "Average Score", value: "84%", tone: "text-sky-600 dark:text-sky-400" },
+    ],
+    items: [
+      { code: "CSC 301", title: "Data Structures & Algorithms", meta: "12 Materials · 1 Due Soon", progress: 78 },
+      { code: "MTH 305", title: "Numerical Analysis I", meta: "8 Materials · Up to date", progress: 64 },
+    ],
+    notice: "Mid-semester continuous assessment schedule has been published.",
+  },
+  lecturer: {
+    greeting: "Dr. Abubakar's Workspace",
+    subtitle: "Department of Computer Science",
+    initials: "DA",
+    stats: [
+      { label: "Active Courses", value: "4", tone: "text-emerald-600 dark:text-emerald-400" },
+      { label: "Enrolled Students", value: "184", tone: "text-sky-600 dark:text-sky-400" },
+      { label: "Needs Grading", value: "14", tone: "text-amber-600 dark:text-amber-400" },
+    ],
+    items: [
+      { code: "CSC 301", title: "Data Structures & Algorithms", meta: "76 Students · 9 Pending", progress: 88 },
+      { code: "CSC 402", title: "Software Engineering II", meta: "62 Students · 5 Pending", progress: 74 },
+    ],
+    notice: "Final examination grading deadline is June 24.",
+  },
+  admin: {
+    greeting: "University Administration",
+    subtitle: "BHU E-Learning System Overview",
+    initials: "AD",
+    stats: [
+      { label: "Active Users", value: "5,240", tone: "text-emerald-600 dark:text-emerald-400" },
+      { label: "Total Courses", value: "142", tone: "text-sky-600 dark:text-sky-400" },
+      { label: "Submissions", value: "1,980", tone: "text-amber-600 dark:text-amber-400" },
+    ],
+    items: [
+      { code: "FACULTY", title: "Faculty of Science & Computing", meta: "48 Active Courses · 1,420 Students", progress: 92 },
+      { code: "FACULTY", title: "Faculty of Social Sciences", meta: "36 Active Courses · 1,180 Students", progress: 85 },
+    ],
+    notice: "Second semester course registration window is open.",
+  },
+};
 
 export default function LandingPage() {
   const [, navigate] = useLocation();
+  const { theme, toggleTheme } = useTheme();
+  const [previewRole, setPreviewRole] = useState<PreviewRole>("student");
+
+  const activePreview = previewData[previewRole];
 
   return (
-    <div className="min-h-screen" style={{ fontFamily: "system-ui, sans-serif", background: "#ffffff" }}>
-      {/* Nav */}
-      <nav className="flex items-center justify-between px-12 py-5 bg-white border-b border-gray-100 sticky top-0 z-50">
-        <div className="flex items-center gap-3">
-          <div
-            className="w-10 h-10 rounded-xl flex items-center justify-center"
-            style={{ background: "linear-gradient(135deg, #2d8a4e, #1a5c2e)" }}
-          >
-            <span className="text-white text-lg">🎓</span>
+    <div className="min-h-screen bg-background text-foreground">
+      {/* Sticky Glass Navbar */}
+      <header className="sticky top-0 z-50 border-b border-border/70 bg-background/80 backdrop-blur-lg">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-md shadow-primary/20">
+              <GraduationCap className="h-5 w-5 text-amber-300" />
+            </div>
+            <div>
+              <div className="font-display text-base font-bold tracking-tight leading-none">
+                BHU Learning Hub
+              </div>
+              <div className="text-[11px] text-muted-foreground mt-0.5 leading-none">
+                Bingham University, Karu
+              </div>
+            </div>
           </div>
-          <div>
-            <div className="font-black text-gray-900 text-base leading-tight">BHU E-Learning</div>
-            <div className="text-xs text-gray-400 leading-tight">Bingham University</div>
+
+          <nav className="hidden md:flex items-center gap-8">
+            <a
+              href="#features"
+              className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
+            >
+              Features
+            </a>
+            <a
+              href="#portals"
+              className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
+            >
+              Portals
+            </a>
+            <a
+              href="#how-it-works"
+              className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
+            >
+              How It Works
+            </a>
+          </nav>
+
+          <div className="flex items-center gap-2 sm:gap-3">
+            <button
+              onClick={toggleTheme}
+              className="flex h-9 w-9 items-center justify-center rounded-xl border border-border bg-card text-muted-foreground hover:text-foreground transition-colors"
+              aria-label="Toggle theme"
+            >
+              {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            </button>
+            <button
+              onClick={() => navigate("/login")}
+              className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 sm:px-5 py-2.5 text-sm font-semibold text-primary-foreground shadow-md shadow-primary/20 hover:opacity-95 transition-all cursor-pointer"
+            >
+              Sign In
+              <ArrowRight className="h-4 w-4" />
+            </button>
           </div>
         </div>
-        <div className="flex items-center gap-8">
-          <a href="#students" className="text-sm text-gray-500 hover:text-gray-900 font-medium transition-colors">Students</a>
-          <a href="#lecturers" className="text-sm text-gray-500 hover:text-gray-900 font-medium transition-colors">Lecturers</a>
-          <a href="#about" className="text-sm text-gray-500 hover:text-gray-900 font-medium transition-colors">About</a>
-          <button
-            onClick={() => navigate("/login")}
-            className="px-6 py-2.5 rounded-xl text-sm font-bold text-white transition-all hover:opacity-90"
-            style={{ background: "linear-gradient(135deg, #2d8a4e, #1a5c2e)" }}
-          >
-            Sign In
-          </button>
-        </div>
-      </nav>
+      </header>
 
-      {/* Hero */}
-      <section className="relative overflow-hidden px-12 pt-20 pb-24">
+      {/* Hero Section */}
+      <section className="relative overflow-hidden border-b border-border/60">
+        <div className="absolute inset-0 bg-campus-grid opacity-70 pointer-events-none" />
         <div
-          className="absolute -top-32 -right-32 w-[600px] h-[600px] rounded-full opacity-[0.07] pointer-events-none"
-          style={{ background: "radial-gradient(circle, #2d8a4e, transparent 70%)" }}
+          className="absolute -top-40 right-0 h-[520px] w-[520px] rounded-full blur-3xl opacity-15 pointer-events-none"
+          style={{ background: "radial-gradient(circle, hsl(var(--primary)), transparent 70%)" }}
         />
         <div
-          className="absolute -bottom-20 -left-20 w-[400px] h-[400px] rounded-full opacity-[0.05] pointer-events-none"
-          style={{ background: "radial-gradient(circle, #1a5c2e, transparent 70%)" }}
+          className="absolute -bottom-32 -left-24 h-[400px] w-[400px] rounded-full blur-3xl opacity-10 pointer-events-none"
+          style={{ background: "radial-gradient(circle, hsl(var(--gold)), transparent 70%)" }}
         />
 
-        <div className="relative max-w-6xl mx-auto grid grid-cols-2 gap-16 items-center">
-          {/* Left copy */}
-          <div>
-            <div
-              className="inline-flex items-center gap-2 text-xs font-semibold px-3 py-1.5 rounded-full mb-6"
-              style={{ background: "#e8f5ee", color: "#1a5c2e" }}
-            >
-              <span className="w-1.5 h-1.5 rounded-full bg-green-500 inline-block" />
-              Official Portal · Bingham University, Karu
-            </div>
-
-            <h1
-              className="text-[3.4rem] font-black leading-none mb-6 text-gray-900"
-              style={{ letterSpacing: "-2px" }}
-            >
-              Learn
-              <span
-                className="block"
-                style={{
-                  background: "linear-gradient(90deg, #1a5c2e, #2d8a4e, #3db864)",
-                  WebkitBackgroundClip: "text",
-                  WebkitTextFillColor: "transparent",
-                }}
-              >
-                Without
-              </span>
-              Limits.
-            </h1>
-
-            <p className="text-gray-500 text-base leading-relaxed mb-8 max-w-sm">
-              Your complete digital campus — access courses, submit assignments, view results, and stay connected with Bingham University from anywhere.
-            </p>
-
-            <div className="flex gap-3">
-              <button
-                onClick={() => navigate("/login")}
-                className="px-7 py-3.5 rounded-xl font-bold text-white text-sm transition-all hover:opacity-90"
-                style={{
-                  background: "linear-gradient(135deg, #2d8a4e, #1a5c2e)",
-                  boxShadow: "0 8px 30px rgba(26,92,46,0.25)",
-                }}
-              >
-                Access Student Portal
-              </button>
-              <button
-                onClick={() => navigate("/login")}
-                className="px-7 py-3.5 rounded-xl font-bold text-sm transition-all hover:bg-gray-100"
-                style={{ border: "1.5px solid #e5e7eb", color: "#374151" }}
-              >
-                Lecturer Sign In
-              </button>
-            </div>
-
-            {/* Social proof */}
-            <div className="flex items-center gap-4 mt-8">
-              <div className="flex -space-x-2">
-                {["🧑🏾", "👩🏿", "🧑🏽", "👨🏾"].map((e, i) => (
-                  <div
-                    key={i}
-                    className="w-8 h-8 rounded-full border-2 border-white flex items-center justify-center text-sm"
-                    style={{ background: `hsl(${130 + i * 10} 40% ${70 + i * 5}%)` }}
-                  >
-                    {e}
-                  </div>
-                ))}
+        <div className="relative mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8 lg:py-24">
+          <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:items-center">
+            {/* Left Copy */}
+            <div className="lg:col-span-6">
+              <div className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3.5 py-1.5 text-xs font-semibold text-primary mb-6">
+                <Sparkles className="h-3.5 w-3.5" />
+                Official Digital Campus · Bingham University, Karu
               </div>
-              <div>
-                <div className="text-sm font-semibold text-gray-800">5,000+ Students</div>
-                <div className="text-xs text-gray-400">actively enrolled this semester</div>
-              </div>
-            </div>
-          </div>
 
-          {/* Right — dashboard preview card */}
-          <div className="relative">
-            <div
-              className="rounded-2xl overflow-hidden shadow-2xl"
-              style={{ border: "1px solid #e5e7eb" }}
-            >
-              {/* Fake browser bar */}
-              <div className="flex items-center gap-1.5 px-4 py-3 bg-gray-50 border-b border-gray-100">
-                <div className="w-2.5 h-2.5 rounded-full bg-red-400" />
-                <div className="w-2.5 h-2.5 rounded-full bg-yellow-400" />
-                <div className="w-2.5 h-2.5 rounded-full bg-green-400" />
-                <div className="ml-3 flex-1 bg-white rounded-md py-1 px-3 text-xs text-gray-400 border border-gray-200">
-                  portal.bhu.edu.ng/student/dashboard
+              <h1 className="font-display text-4xl font-extrabold tracking-tight text-foreground sm:text-5xl lg:text-[3.5rem] lg:leading-[1.06]">
+                Academic Excellence,{" "}
+                <span className="bg-gradient-to-r from-primary via-emerald-600 to-amber-600 dark:from-emerald-400 dark:to-amber-300 bg-clip-text text-transparent">
+                  Connected Everywhere.
+                </span>
+              </h1>
+
+              <p className="mt-5 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
+                Your unified academic hub for lecture materials, online assignment submissions, real-time grades, and official department announcements.
+              </p>
+
+              <div className="mt-8 flex flex-col sm:flex-row gap-3">
+                <button
+                  onClick={() => navigate("/login")}
+                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3.5 text-sm font-semibold text-primary-foreground shadow-lg shadow-primary/25 hover:opacity-95 transition-all cursor-pointer"
+                >
+                  Access Student Portal
+                  <ArrowRight className="h-4 w-4" />
+                </button>
+                <button
+                  onClick={() => navigate("/login")}
+                  className="inline-flex items-center justify-center gap-2 rounded-xl border border-border bg-card px-6 py-3.5 text-sm font-semibold text-foreground hover:bg-accent transition-all cursor-pointer"
+                >
+                  Faculty & Admin Sign In
+                </button>
+              </div>
+
+              {/* Campus Highlights */}
+              <div className="mt-10 grid grid-cols-3 gap-4 border-t border-border/80 pt-7">
+                <div>
+                  <div className="font-display text-2xl font-bold text-foreground">3 Roles</div>
+                  <div className="text-xs text-muted-foreground mt-0.5">Tailored workspaces</div>
+                </div>
+                <div>
+                  <div className="font-display text-2xl font-bold text-foreground">24/7</div>
+                  <div className="text-xs text-muted-foreground mt-0.5">Anywhere campus access</div>
+                </div>
+                <div>
+                  <div className="font-display text-2xl font-bold text-foreground">Real-Time</div>
+                  <div className="text-xs text-muted-foreground mt-0.5">Grades & updates</div>
                 </div>
               </div>
-              {/* Dashboard preview */}
-              <div className="bg-white p-5">
-                <div className="flex items-center justify-between mb-4">
-                  <div>
-                    <div className="font-bold text-gray-800 text-sm">Good morning, John 👋</div>
-                    <div className="text-xs text-gray-400">Your academic overview</div>
+            </div>
+
+            {/* Right: Interactive Portal Preview */}
+            <div className="lg:col-span-6">
+              <div className="relative rounded-2xl border border-border bg-card shadow-2xl shadow-black/5 dark:shadow-black/40 overflow-hidden">
+                {/* Browser Top Bar */}
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/50 px-4 py-3">
+                  <div className="flex items-center gap-1.5">
+                    <span className="h-2.5 w-2.5 rounded-full bg-red-400/80" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-amber-400/80" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-emerald-400/80" />
+                    <span className="ml-2 font-mono text-[11px] text-muted-foreground hidden sm:inline">
+                      portal.bhu.edu.ng/{previewRole}
+                    </span>
                   </div>
-                  <div
-                    className="w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-bold"
-                    style={{ background: "linear-gradient(135deg, #2d8a4e, #1a5c2e)" }}
-                  >
-                    JD
-                  </div>
-                </div>
-                <div className="grid grid-cols-3 gap-3 mb-4">
-                  {[
-                    { label: "Courses", val: "5", icon: "📚", color: "#e8f5ee", text: "#1a5c2e" },
-                    { label: "Assignments", val: "3", icon: "📝", color: "#fff8e1", text: "#b45309" },
-                    { label: "Avg Grade", val: "B+", icon: "🏆", color: "#f0f4ff", text: "#3730a3" },
-                  ].map((c) => (
-                    <div key={c.label} className="rounded-xl p-3" style={{ background: c.color }}>
-                      <div className="text-base mb-1">{c.icon}</div>
-                      <div className="text-xl font-black" style={{ color: c.text }}>{c.val}</div>
-                      <div className="text-xs font-medium mt-0.5" style={{ color: c.text, opacity: 0.7 }}>{c.label}</div>
-                    </div>
-                  ))}
-                </div>
-                <div className="space-y-2">
-                  {[
-                    { name: "Introduction to Computer Science", code: "CS", progress: 72 },
-                    { name: "Calculus I", code: "MT", progress: 55 },
-                  ].map((c) => (
-                    <div key={c.code} className="flex items-center gap-3 p-2.5 rounded-lg bg-gray-50">
-                      <div
-                        className="w-8 h-8 rounded-lg flex items-center justify-center text-white text-xs font-bold flex-shrink-0"
-                        style={{ background: "linear-gradient(135deg, #2d8a4e, #1a5c2e)" }}
+
+                  {/* Role Switcher Tabs */}
+                  <div className="inline-flex rounded-lg bg-background p-0.5 border border-border">
+                    {(["student", "lecturer", "admin"] as PreviewRole[]).map((r) => (
+                      <button
+                        key={r}
+                        onClick={() => setPreviewRole(r)}
+                        className={`rounded-md px-2.5 py-1 text-[11px] font-semibold capitalize transition-colors cursor-pointer ${
+                          previewRole === r
+                            ? "bg-primary text-primary-foreground shadow-xs"
+                            : "text-muted-foreground hover:text-foreground"
+                        }`}
                       >
-                        {c.code}
+                        {r}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Preview Body */}
+                <div className="p-5 sm:p-6 space-y-5">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="font-display text-base font-bold text-foreground">
+                        {activePreview.greeting}
+                      </p>
+                      <p className="text-xs text-muted-foreground mt-0.5">
+                        {activePreview.subtitle}
+                      </p>
+                    </div>
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-primary-foreground font-display text-xs font-bold shadow-sm">
+                      {activePreview.initials}
+                    </div>
+                  </div>
+
+                  {/* KPI Row */}
+                  <div className="grid grid-cols-3 gap-3">
+                    {activePreview.stats.map((s) => (
+                      <div
+                        key={s.label}
+                        className="rounded-xl border border-border bg-background/70 p-3"
+                      >
+                        <div className={`font-display text-xl font-bold ${s.tone}`}>
+                          {s.value}
+                        </div>
+                        <div className="text-[11px] text-muted-foreground mt-0.5 leading-tight">
+                          {s.label}
+                        </div>
                       </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="text-xs font-semibold text-gray-700 truncate">{c.name}</div>
-                        <div className="mt-1 h-1 bg-gray-200 rounded-full overflow-hidden">
+                    ))}
+                  </div>
+
+                  {/* Course / Faculty Rows */}
+                  <div className="space-y-2.5">
+                    {activePreview.items.map((item) => (
+                      <div
+                        key={item.title}
+                        className="rounded-xl border border-border bg-muted/30 p-3.5"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <span className="rounded-lg bg-primary/12 px-2 py-1 font-mono text-[11px] font-semibold text-primary shrink-0">
+                              {item.code}
+                            </span>
+                            <div className="min-w-0">
+                              <p className="truncate text-xs font-semibold text-foreground">
+                                {item.title}
+                              </p>
+                              <p className="truncate text-[11px] text-muted-foreground">
+                                {item.meta}
+                              </p>
+                            </div>
+                          </div>
+                          <span className="font-mono text-xs font-bold text-primary shrink-0">
+                            {item.progress}%
+                          </span>
+                        </div>
+                        <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-muted">
                           <div
-                            className="h-full rounded-full"
-                            style={{
-                              width: `${c.progress}%`,
-                              background: "linear-gradient(90deg, #2d8a4e, #3db864)",
-                            }}
+                            className="h-full rounded-full bg-gradient-to-r from-primary to-emerald-500 transition-all duration-500"
+                            style={{ width: `${item.progress}%` }}
                           />
                         </div>
                       </div>
-                      <div className="text-xs font-bold" style={{ color: "#1a5c2e" }}>{c.progress}%</div>
-                    </div>
-                  ))}
+                    ))}
+                  </div>
+
+                  {/* Notice Strip */}
+                  <div className="flex items-start gap-2.5 rounded-xl border border-primary/20 bg-primary/[0.06] px-3.5 py-3">
+                    <Bell className="h-4 w-4 text-primary shrink-0 mt-0.5" />
+                    <p className="text-xs text-foreground/90 leading-relaxed">
+                      <span className="font-semibold">Campus Notice:</span> {activePreview.notice}
+                    </p>
+                  </div>
                 </div>
               </div>
             </div>
-            {/* Floating announcement badge */}
-            <div
-              className="absolute -bottom-4 -left-6 bg-white rounded-xl shadow-lg px-4 py-3 flex items-center gap-2"
-              style={{ border: "1px solid #e5e7eb" }}
-            >
-              <span className="text-lg">📢</span>
-              <div>
-                <div className="text-xs font-bold text-gray-800">New announcement</div>
-                <div className="text-xs text-gray-400">Mid-semester exams · June 10</div>
-              </div>
-            </div>
           </div>
         </div>
       </section>
 
-      {/* Feature strip */}
-      <section id="about" className="bg-gray-50 border-t border-b border-gray-100 py-14 px-12">
-        <div className="max-w-5xl mx-auto grid grid-cols-4 gap-8">
+      {/* Feature Bento Grid */}
+      <section id="features" className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
+        <div className="max-w-2xl">
+          <span className="text-xs font-bold uppercase tracking-widest text-primary">
+            Platform Capabilities
+          </span>
+          <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+            Everything needed for modern university learning.
+          </h2>
+          <p className="mt-3 text-muted-foreground">
+            Designed around Bingham University workflows so students and lecturers spend less time on administration and more time learning.
+          </p>
+        </div>
+
+        <div className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {[
-            { icon: "📚", title: "Course Access", desc: "Enroll and access all your lecture materials in one place." },
-            { icon: "📝", title: "Online Submissions", desc: "Submit assignments and get feedback digitally." },
-            { icon: "📊", title: "Live Results", desc: "Your grades and results, available the moment they're entered." },
-            { icon: "📢", title: "Announcements", desc: "Exam timetables, notices, and updates from your department." },
-          ].map((f) => (
-            <div key={f.title} className="flex flex-col gap-2">
+            {
+              icon: BookOpen,
+              title: "Course & Material Hub",
+              desc: "Browse enrolled courses and access lecture slides, PDFs, reading lists, and video links in one structured repository.",
+            },
+            {
+              icon: FileUp,
+              title: "Digital Assignment Workflow",
+              desc: "Clear due dates, instant online submission tracking, and inline lecturer feedback without paper bottlenecks.",
+            },
+            {
+              icon: Award,
+              title: "Live Gradebook & Results",
+              desc: "View verified scores, letter grades, and academic averages as soon as lecturers publish assessments.",
+            },
+            {
+              icon: Bell,
+              title: "Targeted Announcements",
+              desc: "Separate university-wide notices and course-specific updates so critical exam or class updates never get lost.",
+            },
+            {
+              icon: ShieldCheck,
+              title: "Role-Secured Access",
+              desc: "Dedicated permissions for Students, Lecturers, and Administrators backed by encrypted JWT sessions.",
+            },
+            {
+              icon: BarChart3,
+              title: "Academic Insights",
+              desc: "At-a-glance dashboards summarizing course enrollments, pending grading queues, and platform activity.",
+            },
+          ].map((feat) => {
+            const Icon = feat.icon;
+            return (
               <div
-                className="w-10 h-10 rounded-xl flex items-center justify-center text-lg mb-1"
-                style={{ background: "#e8f5ee" }}
+                key={feat.title}
+                className="group rounded-2xl border border-border bg-card p-6 shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-md"
               >
-                {f.icon}
+                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
+                  <Icon className="h-5 w-5" />
+                </div>
+                <h3 className="mt-4 font-display text-lg font-bold text-foreground">
+                  {feat.title}
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                  {feat.desc}
+                </p>
               </div>
-              <div className="font-bold text-gray-800 text-sm">{f.title}</div>
-              <div className="text-gray-500 text-xs leading-relaxed">{f.desc}</div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </section>
 
-      {/* Roles */}
-      <section className="px-12 py-20">
-        <div className="max-w-5xl mx-auto">
-          <div className="text-center mb-14">
-            <h2
-              className="text-4xl font-black text-gray-900 mb-3"
-              style={{ letterSpacing: "-1.5px" }}
-            >
-              One platform,{" "}
-              <span
-                style={{
-                  background: "linear-gradient(90deg, #1a5c2e, #2d8a4e)",
-                  WebkitBackgroundClip: "text",
-                  WebkitTextFillColor: "transparent",
-                }}
-              >
-                three dashboards.
-              </span>
+      {/* Role Portals */}
+      <section
+        id="portals"
+        className="border-y border-border/70 bg-muted/40 py-16 sm:py-20"
+      >
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="text-center max-w-2xl mx-auto">
+            <span className="text-xs font-bold uppercase tracking-widest text-primary">
+              Three Dedicated Workspaces
+            </span>
+            <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+              Built for every member of campus.
             </h2>
-            <p className="text-gray-500">Every role gets exactly the tools they need.</p>
           </div>
-          <div id="students" className="grid grid-cols-3 gap-6">
+
+          <div className="mt-12 grid grid-cols-1 gap-6 lg:grid-cols-3">
             {[
               {
                 role: "Students",
-                icon: "🎓",
-                accent: "#1a5c2e",
-                bg: "#f0faf4",
-                border: "#c5e8d1",
+                badge: "Learning & Progress",
+                icon: GraduationCap,
+                accent: "border-emerald-500/30 bg-emerald-500/5",
+                iconBg: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
                 items: [
-                  "Browse & enroll in courses",
-                  "Download lecture materials",
-                  "Submit assignments online",
-                  "View grades & results",
+                  "Browse & enroll in semester courses",
+                  "Download lecture notes & study links",
+                  "Submit assignments before deadlines",
+                  "Track grades, scores & announcements",
                 ],
               },
               {
                 role: "Lecturers",
-                icon: "🧑‍🏫",
-                accent: "#155e35",
-                bg: "#e8f5ee",
-                border: "#a8d8bc",
+                badge: "Teaching & Assessment",
+                icon: FolderKanban,
+                accent: "border-sky-500/30 bg-sky-500/5",
+                iconBg: "bg-sky-500/15 text-sky-700 dark:text-sky-300",
                 items: [
-                  "Create and manage courses",
-                  "Upload learning materials",
-                  "Grade student work",
-                  "Post department announcements",
+                  "Create courses & view enrolled rosters",
+                  "Upload PDFs, docs, videos & resources",
+                  "Publish assignments & grade submissions",
+                  "Record course results & post notices",
                 ],
               },
               {
-                role: "Admins",
-                icon: "🛡️",
-                accent: "#0f4425",
-                bg: "#e0f2e9",
-                border: "#8fcfaa",
+                role: "Administrators",
+                badge: "Governance & Oversight",
+                icon: Users,
+                accent: "border-amber-500/30 bg-amber-500/5",
+                iconBg: "bg-amber-500/15 text-amber-700 dark:text-amber-300",
                 items: [
-                  "Manage all users",
-                  "Oversee all courses",
-                  "View platform statistics",
-                  "Full access control",
+                  "Provision, activate & manage user accounts",
+                  "Monitor every course across departments",
+                  "Track university-wide engagement stats",
+                  "Broadcast general campus announcements",
                 ],
               },
-            ].map((r) => (
-              <div
-                key={r.role}
-                id={r.role === "Lecturers" ? "lecturers" : undefined}
-                className="rounded-2xl p-7"
-                style={{ background: r.bg, border: `1.5px solid ${r.border}` }}
-              >
-                <div className="text-4xl mb-4">{r.icon}</div>
-                <div className="font-black text-xl mb-5" style={{ color: r.accent }}>
-                  {r.role}
+            ].map((card) => {
+              const Icon = card.icon;
+              return (
+                <div
+                  key={card.role}
+                  className={`flex flex-col justify-between rounded-2xl border bg-card p-7 shadow-xs ${card.accent}`}
+                >
+                  <div>
+                    <div className="flex items-center justify-between">
+                      <div
+                        className={`flex h-12 w-12 items-center justify-center rounded-xl ${card.iconBg}`}
+                      >
+                        <Icon className="h-6 w-6" />
+                      </div>
+                      <span className="rounded-full border border-border bg-background px-3 py-1 text-[11px] font-semibold text-muted-foreground">
+                        {card.badge}
+                      </span>
+                    </div>
+                    <h3 className="mt-5 font-display text-xl font-bold text-foreground">
+                      {card.role}
+                    </h3>
+                    <ul className="mt-4 space-y-3">
+                      {card.items.map((item) => (
+                        <li key={item} className="flex items-start gap-2.5 text-sm text-muted-foreground">
+                          <CheckCircle2 className="h-4 w-4 text-primary shrink-0 mt-0.5" />
+                          <span>{item}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <button
+                    onClick={() => navigate("/login")}
+                    className="mt-7 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-border bg-background px-4 py-2.5 text-sm font-semibold text-foreground hover:border-primary/40 hover:bg-primary/5 hover:text-primary transition-colors cursor-pointer"
+                  >
+                    Sign in to {card.role} Portal
+                    <ArrowRight className="h-4 w-4" />
+                  </button>
                 </div>
-                <ul className="space-y-2.5">
-                  {r.items.map((item) => (
-                    <li key={item} className="flex items-start gap-2.5 text-sm text-gray-600">
-                      <span className="mt-0.5 text-xs" style={{ color: r.accent }}>✓</span>
-                      {item}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       </section>
 
-      {/* CTA banner */}
-      <section
-        className="mx-10 mb-16 rounded-3xl px-12 py-16 text-center relative overflow-hidden"
-        style={{ background: "linear-gradient(135deg, #1a5c2e, #2d8a4e)" }}
-      >
-        <div
-          className="absolute inset-0 opacity-10 pointer-events-none"
-          style={{
-            backgroundImage: "radial-gradient(circle, white 1px, transparent 1px)",
-            backgroundSize: "28px 28px",
-          }}
-        />
-        <div className="relative">
-          <h2
-            className="text-4xl font-black text-white mb-3"
-            style={{ letterSpacing: "-1.5px" }}
-          >
-            Ready to get started?
-          </h2>
-          <p className="text-green-200 mb-8 text-base">
-            Sign in with your Bingham University credentials.
-          </p>
-          <button
-            onClick={() => navigate("/login")}
-            className="px-10 py-4 rounded-xl font-bold text-base transition-all hover:opacity-90"
+      {/* How it works + CTA */}
+      <section id="how-it-works" className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-3 mb-14">
+          {[
+            {
+              step: "01",
+              title: "Sign in with university credentials",
+              desc: "Use your @bhu.edu.ng account assigned by the administration to enter your role-specific dashboard.",
+              icon: ShieldCheck,
+            },
+            {
+              step: "02",
+              title: "Enroll & access course resources",
+              desc: "Join your registered semester courses to unlock lecture materials, assignment briefs, and notices.",
+              icon: BookOpen,
+            },
+            {
+              step: "03",
+              title: "Submit work & monitor performance",
+              desc: "Upload deliverables before the deadline and view your graded feedback and results immediately.",
+              icon: Clock,
+            },
+          ].map((s) => {
+            const Icon = s.icon;
+            return (
+              <div key={s.step} className="rounded-2xl border border-border bg-card p-6">
+                <div className="flex items-center justify-between mb-4">
+                  <span className="font-mono text-xs font-bold text-primary bg-primary/10 px-2.5 py-1 rounded-lg">
+                    STEP {s.step}
+                  </span>
+                  <Icon className="h-5 w-5 text-muted-foreground" />
+                </div>
+                <h3 className="font-display text-lg font-bold text-foreground">{s.title}</h3>
+                <p className="mt-2 text-sm text-muted-foreground leading-relaxed">{s.desc}</p>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* CTA Banner */}
+        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0e3f22] via-[#175b33] to-[#1f7542] px-6 py-14 text-center text-white shadow-xl sm:px-12">
+          <div
+            className="absolute inset-0 opacity-15 pointer-events-none"
             style={{
-              background: "white",
-              color: "#1a5c2e",
-              boxShadow: "0 8px 30px rgba(0,0,0,0.15)",
+              backgroundImage: "radial-gradient(circle, white 1px, transparent 1px)",
+              backgroundSize: "26px 26px",
             }}
-          >
-            Sign In to Portal →
-          </button>
+          />
+          <div className="relative mx-auto max-w-2xl">
+            <h2 className="font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
+              Ready to step into your digital classroom?
+            </h2>
+            <p className="mt-3 text-sm sm:text-base text-emerald-100/85">
+              Sign in with your Bingham University account to access courses, submissions, and academic records.
+            </p>
+            <button
+              onClick={() => navigate("/login")}
+              className="mt-7 inline-flex items-center gap-2 rounded-xl bg-white px-8 py-3.5 text-sm font-bold text-[#144d2b] shadow-lg hover:bg-emerald-50 transition-colors cursor-pointer"
+            >
+              Sign In to Portal
+              <ArrowRight className="h-4 w-4" />
+            </button>
+          </div>
         </div>
       </section>
 
       {/* Footer */}
-      <footer className="border-t border-gray-100 py-8 px-12 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <div
-            className="w-7 h-7 rounded-lg flex items-center justify-center"
-            style={{ background: "linear-gradient(135deg, #2d8a4e, #1a5c2e)" }}
-          >
-            <span className="text-white text-xs">🎓</span>
+      <footer className="border-t border-border bg-card/50 py-8">
+        <div className="mx-auto flex max-w-7xl flex-col sm:flex-row items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+              <GraduationCap className="h-4 w-4 text-amber-300" />
+            </div>
+            <span className="font-display text-sm font-bold text-foreground">
+              BHU Learning Hub
+            </span>
           </div>
-          <span className="font-bold text-gray-700 text-sm">BHU E-Learning</span>
-        </div>
-        <div className="text-xs text-gray-400">
-          Bingham University · Karu, Nasarawa State, Nigeria · © 2025
+          <p className="text-xs text-muted-foreground text-center">
+            Bingham University · Karu, Nasarawa State, Nigeria · © {new Date().getFullYear()} BHU E-Learning
+          </p>
         </div>
       </footer>
     </div>

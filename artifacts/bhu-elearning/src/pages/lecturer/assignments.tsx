@@ -1,6 +1,14 @@
 import { useState } from "react";
 import AppLayout from "@/components/layout/AppLayout";
-import { useListAssignments, useCreateAssignment, useDeleteAssignment, useGetMyCourses, getListAssignmentsQueryKey } from "@workspace/api-client-react";
+import { PageHeader } from "@/components/shared/PageHeader";
+import { EmptyState } from "@/components/shared/EmptyState";
+import {
+  useListAssignments,
+  useCreateAssignment,
+  useDeleteAssignment,
+  useGetMyCourses,
+  getListAssignmentsQueryKey,
+} from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { useForm } from "react-hook-form";
@@ -36,13 +44,30 @@ export default function LecturerAssignments() {
     defaultValues: { courseId: "", title: "", description: "", dueDate: "" },
   });
 
-  function invalidate() { qc.invalidateQueries({ queryKey: getListAssignmentsQueryKey() }); }
+  function invalidate() {
+    qc.invalidateQueries({ queryKey: getListAssignmentsQueryKey() });
+  }
 
   function onCreate(data: AForm) {
-    createAssignment.mutate({ data: { courseId: parseInt(data.courseId), title: data.title, description: data.description, dueDate: data.dueDate } }, {
-      onSuccess: () => { toast({ title: "Assignment created" }); setOpen(false); form.reset(); invalidate(); },
-      onError: () => toast({ title: "Error", variant: "destructive" }),
-    });
+    createAssignment.mutate(
+      {
+        data: {
+          courseId: parseInt(data.courseId),
+          title: data.title,
+          description: data.description,
+          dueDate: data.dueDate,
+        },
+      },
+      {
+        onSuccess: () => {
+          toast({ title: "Assignment created" });
+          setOpen(false);
+          form.reset();
+          invalidate();
+        },
+        onError: () => toast({ title: "Error", variant: "destructive" }),
+      }
+    );
   }
 
   function onDelete(id: number) {
@@ -55,75 +80,159 @@ export default function LecturerAssignments() {
   return (
     <AppLayout>
       <div className="space-y-6">
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-2xl font-bold">Assignments</h1>
-            <p className="text-sm text-muted-foreground mt-1">{(assignments ?? []).length} assignments created</p>
-          </div>
-          <Button onClick={() => setOpen(true)} data-testid="button-create-assignment">
-            <Plus className="h-4 w-4 mr-2" /> New Assignment
-          </Button>
-        </div>
+        <PageHeader
+          title="Assignments"
+          description="Publish coursework briefs and manage submission deadlines"
+          badge={`${(assignments ?? []).length} Created`}
+          actions={
+            <Button onClick={() => setOpen(true)} className="rounded-xl" data-testid="button-create-assignment">
+              <Plus className="h-4 w-4 mr-2" /> New Assignment
+            </Button>
+          }
+        />
 
         <div className="space-y-3">
           {isLoading ? (
-            <div className="rounded-xl border bg-white p-8 text-center text-muted-foreground">Loading...</div>
+            <div className="rounded-2xl border bg-card p-8 text-center text-sm text-muted-foreground">Loading...</div>
           ) : (assignments ?? []).length === 0 ? (
-            <div className="rounded-xl border bg-white p-12 text-center">
-              <ClipboardList className="h-10 w-10 text-muted-foreground mx-auto mb-3" />
-              <p className="text-muted-foreground">No assignments yet.</p>
-            </div>
+            <EmptyState
+              icon={ClipboardList}
+              title="No assignments yet"
+              description="Create an assignment for one of your courses to start receiving student submissions."
+              action={
+                <Button onClick={() => setOpen(true)} className="rounded-xl">
+                  <Plus className="h-4 w-4 mr-2" /> Create Assignment
+                </Button>
+              }
+            />
           ) : (
-            (assignments ?? []).map(a => (
-              <div key={a.id} className="rounded-xl border bg-white p-5 shadow-sm flex items-start justify-between gap-4" data-testid={`card-assignment-${a.id}`}>
-                <div className="flex items-start gap-3 flex-1 min-w-0">
-                  <ClipboardList className="h-5 w-5 text-primary shrink-0 mt-0.5" />
-                  <div className="min-w-0">
-                    <h3 className="font-semibold">{a.title}</h3>
-                    <p className="text-sm text-muted-foreground mt-1 line-clamp-2">{a.description}</p>
-                    <div className="flex items-center gap-3 mt-2">
-                      <span className="text-xs text-muted-foreground bg-muted px-2 py-0.5 rounded">{a.courseName}</span>
-                      <span className={`flex items-center gap-1 text-xs ${isPastDue(a.dueDate) ? "text-red-500" : "text-green-600"}`}>
-                        <Calendar className="h-3 w-3" /> Due: {new Date(a.dueDate).toLocaleDateString()}
-                      </span>
+            (assignments ?? []).map((a) => {
+              const pastDue = isPastDue(a.dueDate);
+              return (
+                <div
+                  key={a.id}
+                  className="rounded-2xl border border-border bg-card p-5 shadow-xs flex items-start justify-between gap-4 hover:border-primary/25 transition-colors"
+                  data-testid={`card-assignment-${a.id}`}
+                >
+                  <div className="flex items-start gap-3.5 flex-1 min-w-0">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                      <ClipboardList className="h-5 w-5" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <h3 className="font-display text-base font-bold text-foreground">{a.title}</h3>
+                      <p className="text-sm text-muted-foreground mt-1 line-clamp-2">{a.description}</p>
+                      <div className="flex items-center gap-2.5 mt-3 flex-wrap">
+                        <span className="rounded-lg bg-muted px-2.5 py-1 text-xs font-medium text-foreground">
+                          {a.courseName}
+                        </span>
+                        <span
+                          className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium ${
+                            pastDue
+                              ? "bg-rose-500/10 text-rose-600 dark:text-rose-400"
+                              : "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                          }`}
+                        >
+                          <Calendar className="h-3 w-3" /> Due: {new Date(a.dueDate).toLocaleDateString()}
+                        </span>
+                      </div>
                     </div>
                   </div>
+                  <button
+                    onClick={() => onDelete(a.id)}
+                    className="rounded-lg p-1.5 text-muted-foreground hover:bg-destructive/10 hover:text-destructive shrink-0 transition-colors cursor-pointer"
+                    data-testid={`button-delete-${a.id}`}
+                    aria-label="Delete assignment"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
                 </div>
-                <button onClick={() => onDelete(a.id)} className="text-red-400 hover:text-red-600 shrink-0" data-testid={`button-delete-${a.id}`}>
-                  <Trash2 className="h-4 w-4" />
-                </button>
-              </div>
-            ))
+              );
+            })
           )}
         </div>
       </div>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent>
-          <DialogHeader><DialogTitle>Create Assignment</DialogTitle></DialogHeader>
+        <DialogContent className="rounded-2xl">
+          <DialogHeader>
+            <DialogTitle className="font-display">Create Assignment</DialogTitle>
+          </DialogHeader>
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onCreate)} className="space-y-4">
-              <FormField control={form.control} name="courseId" render={({ field }) => (
-                <FormItem><FormLabel>Course</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value}>
-                    <FormControl><SelectTrigger data-testid="select-course"><SelectValue placeholder="Select course" /></SelectTrigger></FormControl>
-                    <SelectContent>
-                      {(courses ?? []).map(c => <SelectItem key={c.id} value={String(c.id)}>{c.title}</SelectItem>)}
-                    </SelectContent>
-                  </Select><FormMessage /></FormItem>
-              )} />
-              <FormField control={form.control} name="title" render={({ field }) => (
-                <FormItem><FormLabel>Title</FormLabel><FormControl><Input placeholder="Assignment title" data-testid="input-title" {...field} /></FormControl><FormMessage /></FormItem>
-              )} />
-              <FormField control={form.control} name="description" render={({ field }) => (
-                <FormItem><FormLabel>Description</FormLabel><FormControl><Textarea placeholder="Assignment instructions..." rows={3} data-testid="input-description" {...field} /></FormControl><FormMessage /></FormItem>
-              )} />
-              <FormField control={form.control} name="dueDate" render={({ field }) => (
-                <FormItem><FormLabel>Due Date</FormLabel><FormControl><Input type="datetime-local" data-testid="input-due-date" {...field} /></FormControl><FormMessage /></FormItem>
-              )} />
+              <FormField
+                control={form.control}
+                name="courseId"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Course</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value}>
+                      <FormControl>
+                        <SelectTrigger className="rounded-xl" data-testid="select-course">
+                          <SelectValue placeholder="Select course" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {(courses ?? []).map((c) => (
+                          <SelectItem key={c.id} value={String(c.id)}>
+                            {c.title}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="title"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Title</FormLabel>
+                    <FormControl>
+                      <Input placeholder="Assignment title" className="rounded-xl" data-testid="input-title" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="description"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Description</FormLabel>
+                    <FormControl>
+                      <Textarea
+                        placeholder="Assignment instructions..."
+                        rows={3}
+                        className="rounded-xl"
+                        data-testid="input-description"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="dueDate"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Due Date</FormLabel>
+                    <FormControl>
+                      <Input type="datetime-local" className="rounded-xl" data-testid="input-due-date" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
               <DialogFooter>
-                <Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
-                <Button type="submit" disabled={createAssignment.isPending} data-testid="button-submit">
+                <Button type="button" variant="outline" onClick={() => setOpen(false)} className="rounded-xl">
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={createAssignment.isPending} className="rounded-xl" data-testid="button-submit">
                   {createAssignment.isPending ? "Creating..." : "Create"}
                 </Button>
               </DialogFooter>

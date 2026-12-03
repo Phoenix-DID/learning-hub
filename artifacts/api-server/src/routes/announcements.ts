@@ -20,6 +20,8 @@ async function formatAnnouncement(a: typeof announcementsTable.$inferSelect) {
     courseName,
     createdBy: a.createdBy,
     createdByName: creator?.name ?? null,
+    isImportant: a.isImportant ?? false,
+    pinned: a.pinned ?? false,
     createdAt: a.createdAt.toISOString(),
   };
 }
@@ -44,14 +46,19 @@ router.get("/announcements", requireAuth, async (req, res): Promise<void> => {
   }
 
   const formatted = await Promise.all(announcements.map(formatAnnouncement));
+  // pinned + important first
+  formatted.sort((a, b) => (Number(b.pinned) - Number(a.pinned)) || (Number(b.isImportant) - Number(a.isImportant)));
   res.json(formatted);
 });
 
 router.post("/announcements", requireAuth, requireRole("lecturer", "admin"), async (req, res): Promise<void> => {
-  const { title, content, courseId } = req.body;
+  const { title, content, courseId, isImportant, pinned } = req.body;
   if (!title || !content) { res.status(400).json({ error: "title and content are required" }); return; }
   const createdBy = req.auth!.userId;
-  const [announcement] = await db.insert(announcementsTable).values({ title, content, courseId: courseId ?? null, createdBy }).returning();
+  const [announcement] = await db.insert(announcementsTable).values({
+    title, content, courseId: courseId ?? null, createdBy,
+    isImportant: Boolean(isImportant), pinned: Boolean(pinned),
+  }).returning();
   res.status(201).json(await formatAnnouncement(announcement));
 });
 
